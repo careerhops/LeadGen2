@@ -37,6 +37,7 @@ Use this folder:
 .
 ├── Dockerfile
 ├── README.md
+├── package-lock.json
 ├── package.json
 ├── public
 │   ├── app.js
@@ -71,6 +72,18 @@ aws --version
 terraform version
 ```
 
+## Important AWS region note
+
+This deployment is using `us-east-1`.
+
+If your AWS CLI default region is something else, set it before running AWS or Terraform commands for this project:
+
+```bash
+export AWS_REGION=us-east-1
+```
+
+Without this, AWS CLI checks may fail even though the infrastructure exists.
+
 ## Part 1: Run and test locally with S3
 
 ### Step 1: Open the project
@@ -90,8 +103,6 @@ npm install
 ```bash
 export AWS_REGION=us-east-1
 ```
-
-Change the region if you want to deploy somewhere else.
 
 ### Step 4: Create a temporary S3 bucket for local testing
 
@@ -149,7 +160,9 @@ ls -R /tmp/leadgen2-searches
 
 ## Part 2: Test locally with Docker
 
-### Step 1: Build the Docker image
+### Step 1: Build the Docker image for local testing
+
+On your Mac, this is fine for local testing:
 
 ```bash
 cd /Users/madhubhatt/Documents/LeadGen2
@@ -215,14 +228,16 @@ aws ecr create-repository --repository-name osm-leads-finder --region $AWS_REGIO
 
 If the repository already exists, AWS will return an error saying so. That is fine.
 
-## Step 3: Build the production image for AWS from your M1 Mac
+## Step 3: Build the production image for AWS from your M1 or M2 Mac
 
-Because you are on Apple Silicon, build for Linux AMD64:
+Because you are on Apple Silicon, build for Linux AMD64 and load it into local Docker:
 
 ```bash
 cd /Users/madhubhatt/Documents/LeadGen2
-docker buildx build --platform linux/amd64 -t osm-leads-finder:latest .
+docker buildx build --platform linux/amd64 -t osm-leads-finder:latest --load .
 ```
+
+This is the recommended AWS build command.
 
 ## Step 4: Tag the image for ECR
 
@@ -265,6 +280,8 @@ Replace `123456789012` with your real AWS account ID.
 terraform init
 ```
 
+If Terraform `1.5.7` is installed, this project supports it.
+
 ## Step 9: Review the Terraform plan
 
 ```bash
@@ -281,7 +298,7 @@ Type `yes` when prompted.
 
 ## Part 4: Test the deployed AWS app and verify S3 storage
 
-## Step 1: Get the application URL
+### Step 1: Get the application URL
 
 ```bash
 cd /Users/madhubhatt/Documents/LeadGen2/terraform
@@ -294,13 +311,13 @@ Open the returned URL in the browser:
 http://<alb_dns_name>
 ```
 
-## Step 2: Get the Terraform-created S3 bucket name
+### Step 2: Get the Terraform-created S3 bucket name
 
 ```bash
 terraform output leads_bucket_name
 ```
 
-## Step 3: Test a search using the AWS URL
+### Step 3: Test a search using the AWS URL
 
 In the deployed app:
 
@@ -308,19 +325,19 @@ In the deployed app:
 - enter a location or pin code
 - run a search
 
-## Step 4: Verify that the deployed app stored the file in S3
+### Step 4: Verify that the deployed app stored the file in S3
 
 ```bash
-aws s3 ls s3://$(terraform output -raw leads_bucket_name)/searches/ --recursive
+aws --region us-east-1 s3 ls s3://$(terraform output -raw leads_bucket_name)/searches/ --recursive
 ```
 
 You should see JSON files created by the deployed app.
 
-## Step 5: Optional AWS verification by downloading the files
+### Step 5: Optional AWS verification by downloading the files
 
 ```bash
 mkdir -p /tmp/leadgen2-aws-searches
-aws s3 cp s3://$(terraform output -raw leads_bucket_name)/searches/ /tmp/leadgen2-aws-searches --recursive
+aws --region us-east-1 s3 cp s3://$(terraform output -raw leads_bucket_name)/searches/ /tmp/leadgen2-aws-searches --recursive
 ls -R /tmp/leadgen2-aws-searches
 ```
 
@@ -351,7 +368,7 @@ When you change the app later:
 
 1. rebuild the Docker image
 2. push the image to ECR
-3. if the tag changed, update `terraform.tfvars`
+3. if the image tag changed, update `terraform.tfvars`
 4. run `terraform apply` again
 
 ## Cleanup
@@ -397,14 +414,41 @@ Make sure the container was started with:
 - `AWS_REGION`
 - `LEADS_S3_BUCKET`
 
-### If ECS deploys but the app does not open
+### If the AWS URL times out or returns 503
 
-Check:
+Check these in order:
 
-- `terraform output alb_dns_name`
-- ECS service status in AWS console
-- target group health check
-- CloudWatch logs for the ECS task
+1. Confirm you are querying the correct region:
+   ```bash
+   export AWS_REGION=us-east-1
+   ```
+
+2. Check ECS service health:
+   ```bash
+   aws --region us-east-1 ecs describe-services \
+     --cluster osm-leads-finder-cluster \
+     --services osm-leads-finder-service
+   ```
+
+3. Check target group health:
+   ```bash
+   aws --region us-east-1 elbv2 describe-target-health \
+     --target-group-arn arn:aws:elasticloadbalancing:us-east-1:544885083015:targetgroup/osm-leads-finder-tg/12783bcae8d9ce4a
+   ```
+
+4. Check CloudWatch logs:
+   ```bash
+   aws --region us-east-1 logs describe-log-streams \
+     --log-group-name /ecs/osm-leads-finder \
+     --order-by LastEventTime \
+     --descending --max-items 5
+   ```
+
+5. If the container is crashing after code changes, rebuild and push a fresh image, then run `terraform apply` again.
+
+### If ECS task logs show a missing package error
+
+Rebuild the image and push it again. The Dockerfile installs dependencies during the image build, so the pushed image must be rebuilt after dependency changes.
 
 ## Notes
 
