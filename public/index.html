@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSM Professional Leads Finder</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero-card">
+        <p class="eyebrow">OpenStreetMap Lead Search</p>
+        <h1>Find professionals who have a phone number but no website</h1>
+        <p class="lede">
+          Search by profession and city, area, or pin code. The app geocodes the
+          location, searches OpenStreetMap, and returns likely leads you can contact.
+        </p>
+
+        <form id="lead-form" class="search-form">
+          <label>
+            <span>Profession</span>
+            <input
+              id="profession"
+              name="profession"
+              type="text"
+              placeholder="Plumber, dentist, lawyer..."
+              required
+            />
+          </label>
+
+          <label>
+            <span>Location or pin code</span>
+            <input
+              id="location"
+              name="location"
+              type="text"
+              placeholder="Mumbai, 400001, Austin TX..."
+              required
+            />
+          </label>
+
+          <button type="submit">Search leads</button>
+        </form>
+
+        <div class="tips">
+          <p>Search tips</p>
+          <ul>
+            <li>Try broad locations first, then narrow down by area or postal code.</li>
+            <li>Profession matching uses similar names and service tags, not exact text only.</li>
+            <li>Only leads with a phone number and no website are returned.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="results-card">
+        <div class="results-header">
+          <div>
+            <p class="eyebrow">Results</p>
+            <h2>Qualified leads</h2>
+          </div>
+          <div id="summary" class="summary">Enter a search to begin.</div>
+        </div>
+
+        <div id="status" class="status" aria-live="polite"></div>
+        <div id="results" class="results-grid"></div>
+      </section>
+    </main>
+
+    <template id="lead-template">
+      <article class="lead-card">
+        <div class="lead-top">
+          <div>
+            <h3 class="lead-name"></h3>
+            <p class="lead-category"></p>
+          </div>
+          <span class="lead-badge">No website</span>
+        </div>
+        <dl class="lead-meta">
+          <div>
+            <dt>Phone</dt>
+            <dd class="lead-phone"></dd>
+          </div>
+          <div>
+            <dt>Address</dt>
+            <dd class="lead-address"></dd>
+          </div>
+          <div>
+            <dt>OpenStreetMap</dt>
+            <dd><a class="lead-map" target="_blank" rel="noreferrer">View map</a></dd>
+          </div>
+        </dl>
+      </article>
+    </template>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+  </html>

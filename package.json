@@ -1,0 +1,18 @@
+{
+  "name": "osm-professional-leads-finder",
+  "version": "1.0.0",
+  "description": "Find professional leads from OpenStreetMap that have a phone number but no website.",
+  "type": "module",
+  "scripts": {
+    "install-deps": "npm install",
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.821.0"
+  }
+}
